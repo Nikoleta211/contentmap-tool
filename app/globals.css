@@ -282,3 +282,10 @@ footer { text-align: center; color: var(--grey-mid); font-size: 0.78rem; margin-
 .idea-hook:hover { background: #fbe3eb; }
 .idea-hook-label { font-size: 0.65rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pink-light); margin-right: 0.3rem; }
 @media print { .steckbrief-toggle, .steckbrief-box { display: none; } .idea-hook { background: none; padding: 0; } }
+.label-abstand { margin-top: 1rem; }
+.idea-zweck { display: inline-block; align-self: flex-start; margin-top: 0.3rem; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.04em; }
+.zweck-Entdecken { background: #fdf0f4; color: var(--pink-muted); }
+.zweck-Vertrauen { background: #f3efe6; color: #8a6d3b; }
+.zweck-Entscheiden { background: var(--pink-muted); color: #fff; }
+.zweck-hinweis { text-align: center; font-size: 0.85rem; color: var(--grey-mid); margin: 0.9rem auto 0; max-width: 560px; line-height: 1.5; }
+@media print { .idea-zweck { border: 1px solid #ccc; } }

@@ -5,6 +5,7 @@ import { useState, useRef } from 'react';
 export default function Page() {
   const [oberthemaInput, setOberthemaInput] = useState('');
   const [steckbriefInput, setSteckbriefInput] = useState('');
+  const [produktInput, setProduktInput] = useState('');
   const [steckbriefOffen, setSteckbriefOffen] = useState(false);
   const [anzahlThemen, setAnzahlThemen] = useState(4);
   const [anzahlIdeen, setAnzahlIdeen] = useState(15);
@@ -13,7 +14,7 @@ export default function Page() {
   const [loading, setLoading] = useState(false);
   const [copyConfirm, setCopyConfirm] = useState('');
 
-  const [map, setMap] = useState(null); // { oberthema, steckbrief, unterthemen: [{titel, ideen: [{idee, hooks}]}] }
+  const [map, setMap] = useState(null); // { oberthema, produkt, steckbrief, unterthemen: [{titel, ideen: [{idee, zweck}]}] }
 
   async function callApi(url, body) {
     const res = await fetch(url, {
@@ -42,7 +43,7 @@ export default function Page() {
     setStatus('Deine Content-Map wird erstellt...');
 
     try {
-      const data = await callApi('/api/generate', { oberthema, steckbrief, anzahlThemen, anzahlIdeen });
+      const data = await callApi('/api/generate', { oberthema, steckbrief, produkt: produktInput.trim(), anzahlThemen, anzahlIdeen });
       setMap(data);
       setStatus('');
     } catch (err) {
@@ -59,7 +60,7 @@ export default function Page() {
     setSpinning(true);
     setStatus(`Neue Ideen für "${sub.titel}" werden erstellt...`);
     try {
-      const data = await callApi('/api/ideas', { oberthema: map.oberthema, unterthema: sub.titel, anzahl: anzahlIdeen, steckbrief: map.steckbrief });
+      const data = await callApi('/api/ideas', { oberthema: map.oberthema, unterthema: sub.titel, andere: map.unterthemen.map((s) => s.titel), anzahl: anzahlIdeen, steckbrief: map.steckbrief, produkt: map.produkt });
       const updated = { ...map, unterthemen: map.unterthemen.map((s, i) => (i === index ? { ...s, ideen: data.ideen } : s)) };
       setMap(updated);
       setStatus('');
@@ -76,7 +77,7 @@ export default function Page() {
     setSpinning(true);
     setStatus('Neues Unterthema wird erstellt...');
     try {
-      const data = await callApi('/api/ideas', { oberthema: map.oberthema, unterthema: map.oberthema, anzahl: anzahlIdeen, steckbrief: map.steckbrief });
+      const data = await callApi('/api/ideas', { oberthema: map.oberthema, unterthema: map.oberthema, andere: map.unterthemen.map((s) => s.titel), anzahl: anzahlIdeen, steckbrief: map.steckbrief, produkt: map.produkt });
       setMap((prev) => ({
         ...prev,
         unterthemen: prev.unterthemen.map((s, i) => (i === prev.unterthemen.length - 1 ? { ...s, ideen: data.ideen } : s))
@@ -111,7 +112,7 @@ export default function Page() {
   function addIdea(subIndex) {
     setMap((prev) => ({
       ...prev,
-      unterthemen: prev.unterthemen.map((s, i) => (i === subIndex ? { ...s, ideen: [...s.ideen, { idee: 'Neue Idee', hooks: [] }] } : s))
+      unterthemen: prev.unterthemen.map((s, i) => (i === subIndex ? { ...s, ideen: [...s.ideen, { idee: 'Neue Idee', zweck: 'Entdecken' }] } : s))
     }));
   }
 
@@ -129,10 +130,7 @@ export default function Page() {
     map.unterthemen.forEach((sub) => {
       text += sub.titel + '\n';
       sub.ideen.forEach((idea) => {
-        text += '  - ' + idea.idee + '\n';
-        idea.hooks.forEach((h) => {
-          text += '      Hook: ' + h + '\n';
-        });
+        text += '  - ' + idea.idee + ' (' + idea.zweck + ')\n';
       });
       text += '\n';
     });
@@ -142,12 +140,6 @@ export default function Page() {
     });
   }
 
-  function copyHook(text) {
-    navigator.clipboard.writeText(text).then(() => {
-      setCopyConfirm('Hook kopiert.');
-      setTimeout(() => setCopyConfirm(''), 2000);
-    });
-  }
 
   return (
     <div className="wrap">
@@ -172,22 +164,31 @@ export default function Page() {
 
         {!steckbriefOffen ? (
           <button type="button" className="steckbrief-toggle" onClick={() => setSteckbriefOffen(true)}>
-            + Du hast schon dein Ergebnis aus dem Positionierungs-Tool? Hier einfügen
+            + Du hast schon dein Ergebnis aus dem Säulen-Tool? Hier einfügen
           </button>
         ) : (
           <div className="steckbrief-box">
-            <label htmlFor="steckbrief-input">Dein Ergebnis aus dem Positionierungs-Tool (freiwillig)</label>
+            <label htmlFor="steckbrief-input">Dein Ergebnis aus dem Säulen-Tool (freiwillig)</label>
             <textarea
               id="steckbrief-input"
               rows={6}
               maxLength={6000}
-              placeholder="Im Positionierungs-Tool auf „Für die Content Map kopieren“ klicken und hier einfügen."
+              placeholder="Im Säulen-Tool ganz unten auf „Alles kopieren“ klicken und hier einfügen."
               value={steckbriefInput}
               onChange={(e) => setSteckbriefInput(e.target.value)}
             />
             <div className="steckbrief-hint">Dann werden deine Säulen zu den Unterthemen und die Ideen passen zu deiner Zielgruppe. Das Oberthema kannst du dann auch leer lassen.</div>
           </div>
         )}
+
+        <label htmlFor="produkt-input" className="label-abstand">Was verkaufst du? (freiwillig)</label>
+        <input
+          type="text"
+          id="produkt-input"
+          placeholder="z.B. Shakes, Hautpflege, Nahrungsergänzung"
+          value={produktInput}
+          onChange={(e) => setProduktInput(e.target.value)}
+        />
 
         <div className="controls-row">
           <div>
@@ -232,6 +233,7 @@ export default function Page() {
               {map.oberthema}
             </div>
           </div>
+          <p className="zweck-hinweis"><b>Entdecken</b> holt neue Leute, <b>Vertrauen</b> zeigt ihnen, wer du bist, <b>Entscheiden</b> lädt sie ein. Nimm pro Woche etwa drei, drei und eins.</p>
           <div className="trunk"></div>
           <div className="grid-wrap">
             <div className="horizontal-line"></div>
@@ -270,11 +272,7 @@ export default function Page() {
                           >
                             {idea.idee}
                           </span>
-                          {idea.hooks.map((h, k) => (
-                            <button type="button" className="idea-hook" key={k} title="Hook kopieren" onClick={() => copyHook(h)}>
-                              <span className="idea-hook-label">Hook</span> {h}
-                            </button>
-                          ))}
+                          <span className={'idea-zweck zweck-' + idea.zweck}>{idea.zweck}</span>
                         </div>
                         <button className="idea-remove" onClick={() => removeIdea(subIndex, ideaIndex)}>
                           ×
